@@ -1,0 +1,6 @@
+sim/.env
+sim/generated/
+__pycache__/
+**/.env
+**/.env.*
+!**/.env.example

@@ -1,0 +1,94 @@
+# Twenty CRM, written the way TrueNAS runs apps (see apps/_template).
+#
+#  - All state lives on the dataset tank/apps/crm (postgres/, redis/, storage/), so ZFS
+#    snapshots and replication cover it. No docker named volumes.
+#  - Every container runs as 568:568 (TrueNAS apps user) with caps dropped.
+#  - Host paths are prefixed with ${NAS_ROOT:-}: empty on TrueNAS, SIM_ROOT in the sim.
+#  - Settings and secrets come from .env (copy .env.example). `export` bakes them into
+#    the YAML, so use production secrets when exporting for the NAS.
+#
+#   bin/sim crm up -d             (same as: bin/sim app apps/crm up -d)
+#   bin/sim crm logs -f server
+#   bin/sim crm export            -> YAML for Apps > Discover > Install via YAML
+name: visis-crm
+
+x-app: &app
+  user: "568:568"
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges=true]
+  restart: unless-stopped
+
+x-twenty-env: &twenty-env
+  TZ: ${TZ:-Europe/Ljubljana}
+  HOME: /tmp                      # image's home belongs to uid 1000; yarn needs a writable one
+  PG_DATABASE_URL: postgres://${PG_DATABASE_USER:-postgres}:${PG_DATABASE_PASSWORD:?set in .env}@db:5432/${PG_DATABASE_NAME:-default}
+  REDIS_URL: redis://redis:6379
+  SERVER_URL: ${SERVER_URL:?set in .env}
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set in .env}
+  FALLBACK_ENCRYPTION_KEY: ${FALLBACK_ENCRYPTION_KEY:-}
+  STORAGE_TYPE: local
+  # Gmail/Microsoft sync, SSO and outgoing email are configured with more env vars:
+  # https://twenty.com/developers/section/self-hosting/setup
+
+services:
+  server:
+    <<: *app
+    image: twentycrm/twenty:${TAG:-v2.65.1}
+    stop_grace_period: 120s
+    environment:
+      <<: *twenty-env
+    volumes:
+      - ${NAS_ROOT:-}/mnt/tank/apps/crm/storage:/app/packages/twenty-server/.local-storage
+    tmpfs: [/tmp]
+    ports:
+      - "3000:3000"
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: curl --fail http://localhost:3000/healthz
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  worker:
+    <<: *app
+    image: twentycrm/twenty:${TAG:-v2.65.1}
+    command: ["yarn", "worker:prod"]
+    environment:
+      <<: *twenty-env
+      DISABLE_DB_MIGRATIONS: "true"            # the server runs them
+      DISABLE_CRON_JOBS_REGISTRATION: "true"
+    volumes:
+      - ${NAS_ROOT:-}/mnt/tank/apps/crm/storage:/app/packages/twenty-server/.local-storage
+    tmpfs: [/tmp]
+    depends_on:
+      server: {condition: service_healthy}
+
+  db:
+    <<: *app
+    image: postgres:16
+    environment:
+      TZ: ${TZ:-Europe/Ljubljana}
+      POSTGRES_DB: ${PG_DATABASE_NAME:-default}
+      POSTGRES_USER: ${PG_DATABASE_USER:-postgres}
+      POSTGRES_PASSWORD: ${PG_DATABASE_PASSWORD:?set in .env}
+    volumes:
+      - ${NAS_ROOT:-}/mnt/tank/apps/crm/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U ${PG_DATABASE_USER:-postgres} -h localhost -d postgres
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    <<: *app
+    image: redis:7
+    command: ["redis-server", "--maxmemory-policy", "noeviction", "--appendonly", "yes"]
+    volumes:
+      - ${NAS_ROOT:-}/mnt/tank/apps/crm/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10

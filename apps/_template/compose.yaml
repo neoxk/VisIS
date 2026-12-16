@@ -1,0 +1,28 @@
+# Template for a visis service, written the way TrueNAS runs apps.
+#
+#  - Host paths are /mnt/<pool>/... prefixed with ${NAS_ROOT:-}. On TrueNAS NAS_ROOT is
+#    unset, so the path is the real dataset; `bin/sim app` sets it to SIM_ROOT.
+#  - Container paths are IDENTICAL to the NAS paths (/mnt/tank/...). Store and log
+#    real paths; no translation layer between sim and production.
+#  - Runs as 568:568 (TrueNAS apps user) with caps dropped, like catalog apps.
+#
+#   bin/sim app apps/_template up -d --build
+#   bin/sim app apps/_template logs -f        (then: bin/sim drop)
+#   bin/sim app apps/_template export         -> YAML for Apps > Discover > Install via YAML
+name: visis-template
+
+services:
+  watcher:
+    build: .
+    image: visis/template-watcher:dev   # on TrueNAS: a pushed image, e.g. ghcr.io/<you>/visis-watcher:1.0
+    user: "568:568"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges=true]
+    environment:
+      TZ: Europe/Ljubljana
+      UMASK: "002"
+      WATCH: /mnt/tank/visiokom/inbox
+    volumes:
+      - ${NAS_ROOT:-}/mnt/tank/visiokom:/mnt/tank/visiokom
+      - ${NAS_ROOT:-}/mnt/tank/apps/visis:/data
+    restart: unless-stopped

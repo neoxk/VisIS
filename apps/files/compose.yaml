@@ -1,0 +1,53 @@
+# visis-files: file access service over the shared NAS datasets (see README.md).
+#
+#   bin/sim app apps/files up -d --build
+#   bin/sim app apps/files run --rm test       unit tests + real-dataset checks in the sim
+#   bin/sim app apps/files export              -> YAML for Apps > Discover > Install via YAML
+name: visis-files
+
+x-app: &app
+  user: "568:568"
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges=true]
+  read_only: true
+  tmpfs: [/tmp]
+
+x-env: &env
+  TZ: ${TZ:-Europe/Ljubljana}
+  UMASK: "002"
+  FILES_ROOTS: /mnt/tank/visiokom          # comma-separated; nothing outside is reachable
+  FILES_TOKEN: ${FILES_TOKEN:?set in .env}
+  FILES_SIGNING_KEY: ${FILES_SIGNING_KEY:-}          # signs browser links; empty = derived from the token
+  FILES_PUBLIC_URL: ${FILES_PUBLIC_URL:-http://localhost:8100}
+  FILES_CORS_ORIGINS: ${FILES_CORS_ORIGINS:-}
+
+services:
+  files:
+    <<: *app
+    build: {context: ., target: base}
+    image: visis/files:dev               # on TrueNAS: a pushed image, e.g. ghcr.io/<you>/visis-files:0.1.0
+    environment: *env
+    volumes:
+      - ${NAS_ROOT:-}/mnt/tank/visiokom:/mnt/tank/visiokom
+    ports:
+      - "${FILES_PORT:-8100}:8100"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8100/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  test:
+    <<: *app
+    profiles: [test]
+    build: {context: ., target: test}
+    image: visis/files:test
+    environment:
+      <<: *env
+      NAS_TEST: "1"
+      VISIS_FILES: http://files:8100
+    volumes:
+      - ${NAS_ROOT:-}/mnt/tank/visiokom:/mnt/tank/visiokom
+    depends_on:
+      files: {condition: service_healthy}

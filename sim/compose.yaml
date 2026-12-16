@@ -1,0 +1,46 @@
+# The simulated NAS. Driven by bin/sim, which supplies the environment from sim/.env.
+name: visis-sim
+
+x-env: &env
+  TZ: ${TZ}
+  SHARE_GROUP: ${SHARE_GROUP}
+  SHARE_GID: ${SHARE_GID}
+  SMB_USER: ${SMB_USER}
+  SMB_UID: ${SMB_UID}
+  SMB_PASSWORD: ${SMB_PASSWORD}
+  APPS_UID: ${APPS_UID}
+  APPS_GID: ${APPS_GID}
+  HOST_UID: ${HOST_UID}
+
+services:
+  # TrueNAS SMB service: shares generated from datasets.conf
+  smb:
+    build: ./samba
+    image: visis-sim/samba:latest
+    hostname: truenas
+    environment: *env
+    ports:
+      - "${SMB_PORT}:445"
+    volumes:
+      - ${SIM_ROOT}/mnt:/mnt
+      - ./generated/smb.conf:/etc/samba/smb.conf:ro
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "445"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # One-shot helper (init, fixtures, drop, selftest, shell). Not started by `up`.
+  tools:
+    build: ./tools
+    image: visis-sim/tools:latest
+    profiles: [tools]
+    environment:
+      <<: *env
+      SMB_HOST: smb
+    volumes:
+      - ${SIM_ROOT}/mnt:/mnt
+      - ${SIM_ROOT}/fixtures:/fixtures
+      - ./tools:/tools:ro
+      - ./datasets.conf:/conf/datasets.conf:ro
