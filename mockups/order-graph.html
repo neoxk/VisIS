@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Order graph mockup</title>
+<meta name="claude:search" content="Clickable mockup of a print-shop production app. A work list shows what is left to do across all orders; logging a quantity adds a blob to that order's graph. Each order is a graph from line items through printed, pressed, packed and invoiced. Buttons imitate other screens creating blobs. Cyan, magenta, yellow and black mark the kinds of work. Sample data only.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151517);--side:light-dark(#f1f1ef,#1e1e21);--ink:light-dark(#141416,#f3f3f1);--mute:light-dark(#5d5d63,#aaaab0);--line:light-dark(#d4d4d1,#3a3a40);--wire:light-dark(#8d8d92,#77777e);
+--c:#2bb8ea;--m:#d4006a;--y:#ffd500;--k:light-dark(#141416,#ececea);--kt:light-dark(#fff,#141416);--p:#f2541b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,"Arial Narrow",Arial,sans-serif;display:grid;grid-template:minmax(0,1fr)/270px minmax(0,1fr);overflow:hidden}
+body.open{grid-template-columns:270px minmax(0,1fr) 350px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:22px;padding:6px 16px}
+button:hover{border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:650}
+h1,h2,h3,p{margin:0}
+small{font-size:14px;color:var(--mute)}
+nav{background:var(--side);display:flex;flex-direction:column;overflow:hidden}
+nav header{padding:18px 16px 10px;display:grid;gap:10px}
+nav h1{font-size:22px;font-weight:750;font-stretch:85%}
+input,select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px}
+#list{overflow:auto;padding:0 8px 16px;display:grid;gap:2px;align-content:start}
+#list button{text-align:left;border:0;background:none;border-radius:12px;padding:10px;display:grid;width:100%}
+#list button:hover{background:var(--line)}
+#list button[aria-current=true]{background:var(--ink);color:var(--bg)}
+#list button[aria-current=true] small{color:inherit;opacity:.8}
+#list b{font-weight:650}
+main{display:flex;flex-direction:column;overflow:hidden}
+#head{padding:18px 24px 12px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;justify-content:space-between}
+#head h2{font-size:34px;line-height:1.05;font-weight:780;font-stretch:80%}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.tools button{padding:6px 14px}
+.tools [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+#view{flex:1;overflow:auto;border-top:1px solid var(--line);background:radial-gradient(var(--line) 1px,transparent 1.4px) 0 0/22px 22px}
+#stage{position:relative;margin:36px 28px 56px}
+#stage svg{position:absolute;inset:0;overflow:visible;pointer-events:none}
+path{fill:none;stroke:var(--wire);stroke-width:3}
+path.wait{stroke-dasharray:3 7;stroke-linecap:round}
+path.hot{stroke:var(--ink);stroke-width:4}
+.blob{position:absolute;width:182px;height:68px;border-radius:34px;padding:5px 14px 5px 5px;display:grid;grid-template-columns:58px 1fr;gap:9px;align-items:center;text-align:left;border:3px solid var(--col);background:var(--col);color:var(--on)}
+.blob:hover{border-color:var(--ink)}
+.blob i{font-style:normal;width:58px;height:52px;border-radius:29px;display:grid;place-items:center;font-size:23px;font-weight:780;font-stretch:75%;background:var(--on);color:var(--col)}
+.blob span{line-height:1.12;font-weight:650;font-size:15px;font-stretch:88%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.blob.wait{background:var(--bg);color:var(--ink);border-style:dashed}
+.blob.wait i{background:var(--col);color:var(--on)}
+.blob.sel{outline:4px solid var(--ink);outline-offset:3px}
+.item{--col:var(--ink);--on:var(--bg);background:var(--bg);color:var(--ink);border-radius:14px}
+.item i{border-radius:9px;background:var(--ink);color:var(--bg)}
+.material{--col:var(--c);--on:#07141a}.print{--col:var(--m);--on:#fff}.finish{--col:var(--y);--on:#17150a}
+.pack,.deliver,.invoice{--col:var(--k);--on:var(--kt)}.problem{--col:var(--p);--on:#1b0700}
+.finish:not(.wait) i,.material:not(.wait) i{color:#fff;background:#17150a}
+.tag{position:absolute;min-height:28px;height:28px;padding:0 11px;font-size:13px;font-weight:650;background:var(--bg);border:2px solid var(--ink);line-height:1;white-space:nowrap}
+.tag:hover{background:var(--ink);color:var(--bg)}
+.tag::after{content:"";position:absolute;inset:-6px}
+.link{position:absolute;font-size:13px;font-weight:650;background:var(--bg);padding:0 6px;border-radius:8px;white-space:nowrap}
+.plus{position:absolute;width:44px;height:44px;padding:0;font-size:24px;line-height:1;border:2px dashed var(--wire)}
+#log{max-width:760px;margin:0;padding:12px 24px 40px;list-style:none;background:var(--bg)}
+#log button{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;display:grid;grid-template-columns:112px 14px 1fr auto;gap:12px;align-items:center;text-align:left}
+.dot{width:14px;height:14px;border-radius:7px;background:var(--col);border:2px solid var(--col)}.dot.wait{background:none}
+#panel{display:none;border-left:1px solid var(--line);overflow:auto;padding:18px 20px 28px;background:var(--bg)}
+.open #panel{display:grid;gap:16px;align-content:start}
+#panel h3{font-size:26px;line-height:1.08;font-weight:750;font-stretch:82%}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.x{width:44px;padding:0;font-size:22px;flex:none}
+dl{margin:0;display:grid;grid-template-columns:104px 1fr;gap:7px 12px}dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+form{display:grid;gap:15px}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:6px}legend,label.f{font-weight:650;padding:0;display:grid;gap:6px}
+.kinds{display:flex;flex-wrap:wrap;gap:6px}
+.kinds label{position:relative;cursor:pointer}.kinds input{position:absolute;opacity:0;inset:0;min-height:0}
+.kinds span{display:flex;align-items:center;min-height:44px;border-radius:22px;padding:4px 14px;border:3px solid var(--col)}
+.kinds :checked+span{background:var(--col);color:var(--on);font-weight:650}
+.kinds :focus-visible+span{outline:3px solid var(--c);outline-offset:2px}
+.chk{display:grid;grid-template-columns:22px 1fr 74px;gap:10px;align-items:center;min-height:44px}
+.chk input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--ink)}
+.chk label{line-height:1.2}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:650;text-decoration:underline}
+#home{margin:0 8px 8px;border-radius:12px;text-align:left;font-weight:650;padding:8px 10px}
+#home[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#work{background:var(--bg);min-height:100%;padding:18px 24px 110px}#work>*{max-width:980px}
+#work h3{display:inline-block;background:var(--col);color:var(--on);border-radius:18px;padding:4px 16px;font-size:18px;font-weight:700;margin-top:22px}
+#work h3.plain{background:none;color:var(--ink);padding:0;font-size:20px;margin-top:34px}
+.task{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 18px;align-items:center;border-bottom:1px solid var(--line);padding:12px 0}
+.task b{font-weight:650;font-size:17px}.task .say{display:grid}
+.task form{display:flex;flex-wrap:wrap;gap:8px;align-items:end;justify-content:flex-end}
+.task form label{font-size:13px;color:var(--mute);display:grid;gap:2px}.task form input{width:84px;color:var(--ink);font-size:16px}
+.task.late{opacity:.72}
+.who{border:0;background:none;padding:0;min-height:30px;text-align:left;text-decoration:underline;font-size:14px;color:var(--mute);border-radius:4px}
+#sim{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:10px}
+#sim button{border-radius:14px;text-align:left;padding:12px 14px;display:grid;align-content:start}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:18px;padding:8px 8px 8px 18px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;z-index:5}
+#toast:empty{display:none}#toast button{background:none;color:inherit;border-color:currentColor}
+@media(max-width:600px){.task{grid-template-columns:minmax(0,1fr)}.task form{justify-content:flex-start}#work{padding-inline:16px}}
+@media(max-width:1080px){#home{margin:0 12px 6px}body,body.open{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+nav header{padding:10px 16px 6px;grid-template-columns:1fr 1fr;align-items:center}nav header small{display:none}
+#list{display:flex;padding:0 12px 10px}#list button{flex:none;width:210px}
+#head{padding:14px 16px 10px}#head h2{font-size:28px}
+#panel{position:fixed;inset:auto 0 0;max-height:66%;border:0;border-top:3px solid var(--ink);border-radius:18px 18px 0 0;padding-inline:max(16px,calc(50vw - 280px))}
+.open #view{padding-bottom:60vh}#log{padding-inline:16px}}
+@media(max-width:500px){#log button{grid-template-columns:14px 1fr auto}#log time{grid-column:2;grid-row:2}}
+</style></head><body>
+<nav aria-label="Orders"><header><h1>Production</h1><input id="q" type="search" placeholder="Find order" aria-label="Find order"><small>Mockup with sample orders. Changes are not saved.</small></header><button id="home" data-act="home">Work to do</button><div id="list"></div></nav>
+<main><div id="head"></div><div id="view"></div></main>
+<aside id="panel" aria-label="Details"></aside><div id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// Kinds of action: label, default title, how a remainder is worded
+const KIND={material:['Material','Material ordered','order'],print:['Print','Printed','print'],finish:['Finishing','Pressed','finish'],pack:['Packing','Packed','pack'],deliver:['Delivery','Delivered','deliver'],invoice:['Invoice','Invoiced','invoice'],problem:['Problem','Problem','']};
+const ORDERS=[
+ {id:'1042',name:'Gasilsko društvo Podgora',due:'2026-12-30'},
+ {id:'1045',name:'Kavarna Lipa',due:'2027-01-05'},
+ {id:'1046',name:'Planinska koča Vrh',due:'2027-01-08'},
+ {id:'1048',name:'Športni klub Val',due:'2027-01-12'},
+ {id:'1039',name:'Studio Breza',due:'2026-12-23'}];
+// o = which orders the blob belongs to and the quantity for each. from = blobs it follows.
+const N=(id,kind,title,o,from=[],at='',f={},note='',wait=false)=>({id,kind,title,o,from,at,f,note,wait});
+const SEED=[
+ N('a1','item','T-shirts, black',{1042:50},[],'2026-12-17T09:12',{Sizes:'10 S, 15 M, 15 L, 10 XL',Print:'DTF, front and back'}),
+ N('a2','item','Banner 3 × 1 m',{1042:1},[],'2026-12-17T09:12',{Material:'PVC 510 g'}),
+ N('b1','item','Hoodies, sand',{1045:24},[],'2026-12-18T11:40',{Print:'DTF, chest logo'}),
+ N('b2','item','Round stickers 60 mm',{1045:500},[],'2026-12-18T11:40',{Material:'White vinyl, matt'}),
+ N('c1','item','Trail signs 40 × 30',{1046:12},[],'2026-12-21T08:55',{Material:'Forex 5 mm'}),
+ N('c2','item','Summit stickers',{1046:200},[],'2026-12-21T08:55',{Material:'White vinyl, matt'}),
+ N('d1','item','Jerseys with numbers',{1048:18},[],'2026-12-28T08:20',{Print:'Names and numbers 1 to 18'}),
+ N('d2','item','Roll-up 85 × 200',{1048:2},[],'2026-12-28T08:20'),
+ N('e1','item','Posters B2',{1039:40},[],'2026-12-15T10:05',{Material:'Satin 200 g'}),
+ N('m1','material','Textiles arrived',{1042:50,1045:24},['a1','b1'],'2026-12-21T10:30',{Supplier:'Textile supplier',Ordered:'18 Dec'},'One delivery for both orders.'),
+ N('p1','print','DTF printed',{1042:30,1045:24},['a1','b1'],'2026-12-22T13:15',{Machine:'DTF printer',File:'dtf_roll_22-12.pdf'},'Ran out of film after 30 shirts.'),
+ N('p2','print','DTF printed',{1042:20},['a1'],'2026-12-28T08:45',{Machine:'DTF printer',File:'dtf_1042_rest.pdf'}),
+ N('r1','finish','Pressed',{1042:30},['p1','m1'],'2026-12-23T09:50',{Machine:'Heat press'}),
+ N('p3','print','Banner printed',{1042:1},['a2'],'2026-12-21T14:20',{Machine:'Large format',File:'banner_3x1.pdf'}),
+ N('h1','finish','Hemmed, eyelets',{1042:1},['p3'],'2026-12-22T09:05',{Eyelets:'Every 50 cm'}),
+ N('k1','pack','Packed, box 1',{1042:30},['r1','h1'],'2026-12-23T11:10',{Contents:'30 shirts, 1 banner'}),
+ N('l1','deliver','Picked up',{1042:30},['k1'],'2026-12-23T15:30',{Method:'Pickup at the shop'},'They come back for the other 20.'),
+ N('r2','finish','Pressing',{1045:24},['p1','m1'],'2026-12-28T09:00',{Machine:'Heat press'},'',true),
+ N('s1','print','Stickers printed',{1045:500,1046:200},['b2','c2'],'2026-12-23T12:00',{Machine:'Large format',File:'stickers_sheet.pdf'},'Same vinyl, so both orders went on one roll.'),
+ N('s2','finish','Contour cutting',{1045:500,1046:200},['s1'],'2026-12-28T09:10',{Machine:'Cutter'},'',true),
+ N('m2','material','Forex 5 mm ordered',{1046:12},['c1'],'2026-12-22T08:30',{Supplier:'Board supplier',Expected:'30 Dec'},'',true),
+ N('e2','print','Posters printed',{1039:40},['e1'],'2026-12-17T10:00',{Machine:'Large format',File:'poster_b2.pdf'}),
+ N('e3','problem','Scratched',{1039:3},['e2'],'2026-12-17T11:20',{},'Scratched on the cutting table.'),
+ N('e4','print','Reprinted',{1039:3},['e3'],'2026-12-18T08:15',{Machine:'Large format'}),
+ N('e5','pack','Packed in tubes',{1039:40},['e2','e4'],'2026-12-18T10:40'),
+ N('e6','deliver','Sent by courier',{1039:40},['e5'],'2026-12-18T14:00',{Tracking:'Sample number'}),
+ N('e7','invoice','Invoiced',{1039:null},['e6'],'2026-12-19T09:00',{Invoice:'Sample number'})];
+const BY={p1:'Hotfolder',p2:'Hotfolder',p3:'Hotfolder',s1:'Hotfolder',e2:'Hotfolder',m1:'Goods received',m2:'Purchasing',r1:'Work list',h1:'Work list',k1:'Work list',l1:'Work list',e7:'Invoicing'};
+for(const n of SEED)if(BY[n.id])n.f['Created by']=BY[n.id];
+let S={nodes:SEED,cur:'1042',sel:null,view:'work',zoom:1,n:1,only:''},form=null,past=[],toast=null;
+
+const get=id=>S.nodes.find(n=>n.id===id);
+const inOrder=(o=S.cur)=>S.nodes.filter(n=>o in n.o);
+const order=id=>ORDERS.find(o=>o.id===id);
+const date=(d,t)=>d?new Date(d.length>10?d:d+'T12:00').toLocaleString('en-GB',{day:'numeric',month:'short',...(t&&{hour:'2-digit',minute:'2-digit'})}):'';
+const now=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+const save=()=>{past.push(JSON.stringify(S.nodes));if(past.length>50)past.shift()};
+const kids=(n,o=S.cur)=>inOrder(o).filter(x=>x.from.includes(n.id));
+// Business rule: a kind of work that has started but does not cover the full quantity leaves a remainder
+function left(n,o=S.cur){
+ const q=n.o[o],sum={};if(!q||n.kind==='problem')return[];
+ for(const k of kids(n,o))if(k.kind!=='problem')sum[k.kind]=(sum[k.kind]||0)+(k.o[o]??Infinity);
+ return Object.entries(sum).filter(([,v])=>v<q).map(([kind,v])=>({kind,q:q-v}));
+}
+function summary(o){
+ const ns=inOrder(o),out=[];
+ if(ns.every(n=>n.kind==='item'))return['Nothing started'];
+ for(const n of ns)if(n.wait)out.push('Waiting: '+n.title.toLowerCase());
+ for(const n of ns)for(const l of left(n,o))out.push(l.q+' left to '+KIND[l.kind][2]);
+ for(const n of ns)if(n.kind==='item'&&!kids(n,o).length)out.push(n.title+' not started');
+ for(const n of ns)if(!['item','invoice'].includes(n.kind)&&!n.wait&&!kids(n,o).length)out.push(n.title+(n.o[o]?` (${n.o[o]})`:'')+', what next?');
+ if(!out.length)out.push(ns.some(n=>n.kind==='invoice'&&!n.wait)?'Invoiced':'Ready for next step');
+ return [...new Set(out)];
+}
+
+// Work list: derived from the same blobs, nothing is stored for it
+const RANK=['item','material','print','finish','pack','deliver','invoice'],rank=k=>RANK.indexOf(k);
+const NEXT={item:'print',material:'finish',print:'finish',finish:'pack',pack:'deliver',deliver:'invoice',problem:'print'};
+const TODO={material:'Material',print:'Print',finish:'Finishing',pack:'Packing',deliver:'Delivery',invoice:'Invoicing',problem:'Problems'};
+function roots(n,o){return n.kind==='item'?[n.id]:[...new Set(n.from.map(get).filter(x=>x&&o in x.o).flatMap(x=>roots(x,o)))]}
+const meet=(a,b)=>a.some(x=>b.includes(x));
+function tasks(){
+ const out=[];
+ for(const n of S.nodes)if(n.wait)out.push({kind:n.kind,node:n.id,o:n.o,ord:Object.keys(n.o),roots:Object.keys(n.o).flatMap(o=>roots(n,o))});
+ for(const {id:o} of ORDERS){
+  const ns=inOrder(o),mine=[];
+  const add=(n,kind,q,leaf)=>{
+   const rs=roots(n,o);let t=mine.find(t=>t.kind===kind&&meet(t.roots,rs));
+   if(!t)mine.push(t={kind,ord:[o],roots:[],src:[],from:[],leaf:false});
+   t.roots=[...new Set([...t.roots,...rs])];t.src.push([n.kind,q??Infinity]);t.from.push(n.id);t.leaf||=leaf;return t};
+  for(const n of ns)if(!n.wait)for(const l of left(n,o))add(n,l.kind,l.q,n.kind==='item').gap=true;
+  for(const n of ns)if(!n.wait&&n.kind!=='invoice'&&!kids(n,o).length){
+   const rs=roots(n,o),wants=mine.find(t=>t.gap&&rank(t.kind)>rank(n.kind)&&n.kind!=='problem'&&meet(t.roots,rs));
+   const printed=ns.some(x=>x.kind==='print'&&meet(roots(x,o),rs));
+   add(n,wants?wants.kind:n.kind==='material'&&!printed?'print':NEXT[n.kind],n.o[o],true)}
+  for(const t of mine){ // two prints add up; prints and shirts are needed together, so the smaller counts
+   const sum={};for(const [k,q] of t.src)sum[k]=(sum[k]||0)+q;const q=Math.min(...Object.values(sum));
+   t.o={[o]:q===Infinity?null:q};
+   if(!t.leaf)t.after=[...out,...mine].find(x=>x!==t&&x.ord.includes(o)&&rank(x.kind)<rank(t.kind)&&meet(x.roots,t.roots))?.kind}
+  out.push(...mine);
+ }
+ return out.sort((a,b)=>!!a.after-!!b.after||due(a).localeCompare(due(b)));
+}
+const due=t=>t.ord.map(o=>order(o).due).sort()[0];
+const doneName=t=>t.replace(/^Pressing$/,'Pressed').replace(/ ordered$/,' arrived').replace(/ printing$/,' printed');
+function work(){
+ T=tasks();const all=T,shown=all.filter(t=>!S.only||t.kind===S.only);
+ const row=t=>{const i=all.indexOf(t),n=t.node&&get(t.node),names=[...new Set(t.roots.map(r=>get(r).title))].join(', ');
+  return`<div class="task ${t.after?'late':''}"><div class="say"><b>${esc(n?n.title+': '+names:names)}</b>${t.ord.map(o=>`<button class="who" data-act="open" data-o="${o}" data-id="${n?n.id:t.from[0]}">#${o} ${esc(order(o).name)}, due ${date(order(o).due)}</button>`).join('')}${n?`<small>${n.kind==='material'?'Ordered':'Started'} ${date(n.at,1)}</small>`:t.after?`<small>Waits for ${TODO[t.after].toLowerCase()}</small>`:''}</div>
+  <form data-t="${i}">${t.ord.map(o=>`<label>${t.ord.length>1?'#'+o:'How many'}<input id="t${i}_${o}" name="${o}" type="number" min="0" value="${t.o[o]??''}" placeholder="All"></label>`).join('')}<button class="main">${t.kind==='material'?'Arrived':'Done'}</button>${n?'':`<button type="button" data-act="other" data-o="${t.ord[0]}" data-id="${t.from[0]}" data-kind="${t.kind}">Other…</button>`}</form></div>`};
+ return`<div id="work"><div class="row"><button data-act="only" data-k="" aria-pressed="${!S.only}" class="${S.only?'':'main'}">Everything ${all.length}</button>${Object.keys(TODO).filter(k=>all.some(t=>t.kind===k)||S.only===k).map(k=>`<button data-act="only" data-k="${k}" aria-pressed="${S.only===k}" class="${S.only===k?'main':''}">${TODO[k]} ${all.filter(t=>t.kind===k).length}</button>`).join('')}</div>
+ ${Object.keys(TODO).map(k=>[k,shown.filter(t=>t.kind===k)]).filter(([,v])=>v.length).map(([k,v])=>`<section><h3 class="${k}">${TODO[k]}</h3>${v.map(row).join('')}</section>`).join('')||'<p style="padding:24px 0">Nothing to do here.</p>'}
+ <h3 class="plain">When something happens on another screen</h3><p>These buttons stand in for the other screens. Each one creates or finishes a blob by itself.</p>
+ <div id="sim">${SIM.map((x,i)=>`<button data-act="sim" data-i="${i}" ${x.ok()?'':'disabled'}><b>${x.screen}</b><span>${x.what}</span></button>`).join('')}</div></div>`;
+}
+let T=[];
+const put=(kind,title,o,from,by,f={},wait=false)=>{const id='x'+S.n++;S.nodes.push({id,kind,title,o,from,at:now(),f:{...f,'Created by':by},note:'',wait});return id};
+const free=(id,k)=>get(id)&&!S.nodes.some(n=>n.from.includes(id)&&(!k||n.kind===k));
+const SIM=[
+ {screen:'Files',what:'Roll-up file sent to the hotfolder (#1048)',ok:()=>free('d2'),run:()=>['1048',put('print','Roll-up printing',{1048:2},['d2'],'Hotfolder',{Machine:'Large format',File:'rollup_1048.pdf'},true)]},
+ {screen:'Goods received',what:'Forex boards booked in (#1046)',ok:()=>get('m2')?.wait,run:()=>{const n=get('m2');n.wait=false;n.at=now();n.title=doneName(n.title);n.f['Finished by']='Goods received';return['1046','m2']}},
+ {screen:'Invoicing',what:'Invoice issued for the first 30 shirts (#1042)',ok:()=>free('l1','invoice'),run:()=>['1042',put('invoice','Invoiced, part 1',{1042:30},['l1'],'Invoicing')]}];
+function finish(t,q){
+ save();let id;const got=t.ord.filter(o=>q[o]!==0);
+ if(t.node){
+  const n=get(t.node),rest={};for(const o of t.ord)if(q[o]!=null&&n.o[o]!=null&&q[o]<n.o[o])rest[o]=n.o[o]-q[o];
+  const o=Object.fromEntries(got.map(k=>[k,q[k]]));
+  if(Object.keys(rest).length){id=put(n.kind,doneName(n.title),o,[...n.from],'Work list',Object.fromEntries(Object.entries(n.f).filter(([k])=>k!=='Created by')));n.o=rest}
+  else{id=n.id;n.o=o;n.wait=false;n.at=now();n.title=doneName(n.title);n.f['Finished by']='Work list'}
+ }else{
+  const o=t.ord[0],like=inOrder(o).find(n=>n.kind===t.kind&&meet(roots(n,o),t.roots));
+  id=put(t.kind,like?like.title.replace(/, (box|part).*/,''):t.kind==='finish'?'Finished':KIND[t.kind][1],{[o]:q[o]},t.from,'Work list');
+ }
+ const n=get(id);toast={o:got[0],id,text:`${n.title}${n.o[got[0]]!=null?' '+Object.values(n.o).reduce((a,b)=>a+(b||0),0):''} added to ${got.map(o=>'#'+o).join(' and ')}`};draw();
+}
+
+const W=182,H=68,COL=250;
+function layout(){
+ const ns=inOrder(),ids=new Set(ns.map(n=>n.id)),memo={};
+ const depth=n=>memo[n.id]??=Math.max(-1,...n.from.filter(i=>ids.has(i)).map(i=>depth(get(i))))+1;
+ const cols=[],put=(c,x)=>((cols[c]??=[]).push(x),x),pos={},wires=[];
+ for(const n of ns)pos[n.id]=put(depth(n),{n,h:H,up:[],c:depth(n)});
+ for(const n of ns)for(const f of n.from)if(ids.has(f)){ // long wires get their own lane so they never run under a blob
+  let a=pos[f];const pts=[a];
+  for(let c=a.c+1;c<memo[n.id];c++){a=put(c,{h:6,up:[a],c});pts.push(a)}
+  pos[n.id].up.push(a);pts.push(pos[n.id]);wires.push({pts,f,n});
+ }
+ cols.forEach((col,c)=>{
+  col.forEach((x,i)=>x.d=c?x.up.reduce((s,u)=>s+u.y,0)/(x.up.length||1):i*150);
+  col.sort((a,b)=>a.d-b.d);
+  col.forEach((x,i)=>{const p=col[i-1];x.y=p?Math.max(x.d,p.y+(p.h+x.h)/2+(p.n&&x.n?64:40)):x.d});
+  const shift=col.reduce((s,x)=>s+x.d-x.y,0)/col.length;col.forEach(x=>x.y+=shift);
+ });
+ const all=cols.flat(),min=Math.min(...all.map(x=>x.y-x.h/2));all.forEach(x=>x.y-=min);
+ return{pos,wires,w:cols.length*COL+10,h:Math.max(...all.map(x=>x.y+x.h/2))+40};
+}
+const short=q=>q==null?'✓':q;
+function graph(){
+ const L=layout(),X=x=>x.c*COL;
+ const wires=L.wires.map(({pts,f,n})=>{
+  let d=`M${X(pts[0])+W} ${pts[0].y}`,x=X(pts[0])+W;
+  pts.slice(1).forEach(p=>{const t=X(p),m=(x+t)/2;d+=`C${m} ${p===pts[1]?pts[0].y:pts[pts.indexOf(p)-1].y} ${m} ${p.y} ${t} ${p.y}`;x=t;if(!p.n){d+=`H${t+W}`;x=t+W}});
+  return`<path class="${n.wait?'wait':''} ${S.sel&&(f===S.sel||n.id===S.sel)?'hot':''}" d="${d}"/>`}).join('');
+ const blobs=Object.values(L.pos).map(p=>{
+  const n=p.n,x=X(p),y=p.y-H/2,others=Object.keys(n.o).filter(o=>o!==S.cur),ls=left(n);
+  return`<button class="blob ${n.kind} ${n.wait?'wait':''} ${n.id===S.sel?'sel':''}" data-act="sel" data-id="${n.id}" style="left:${x}px;top:${y}px" aria-label="${esc(n.title)}, ${n.o[S.cur]??'all'}${n.wait?', not finished':''}"><i>${short(n.o[S.cur])}</i><span>${esc(n.title)}</span></button>`
+  +(others.length?`<span class="link" style="left:${x+24}px;top:${y-23}px">with ${others.map(o=>'#'+o).join(', ')}</span>`:'')
+  +ls.slice(0,1).map(l=>`<button class="tag" data-act="add" data-id="${n.id}" data-kind="${l.kind}" style="left:${x+24}px;top:${y+H+5}px">${l.q} left to ${KIND[l.kind][2]}</button>`).join('')
+  +(!kids(n).length&&n.kind!=='invoice'&&!n.wait?`<button class="plus" data-act="add" data-id="${n.id}" aria-label="Add step after ${esc(n.title)}" style="left:${x+W+10}px;top:${p.y-22}px">+</button>`:'')}).join('');
+ return`<div id="stage" style="width:${L.w}px;height:${L.h}px;zoom:${S.zoom}"><svg width="${L.w}" height="${L.h}" aria-hidden="true">${wires}</svg>${blobs}</div>`;
+}
+function log(){
+ return`<ul id="log">${inOrder().sort((a,b)=>b.at.localeCompare(a.at)).map(n=>`<li><button data-act="sel" data-id="${n.id}"><time><small>${date(n.at,1)}</small></time><span class="dot ${n.kind} ${n.wait?'wait':''}"></span><span>${esc(n.kind==='item'?'Order line: '+n.title:n.title)}${n.wait?' (not finished)':''}</span><b>${n.o[S.cur]??''}</b></button></li>`).join('')}</ul>`;
+}
+function info(n){
+ const ups=n.from.map(get).filter(x=>x&&S.cur in x.o),others=Object.keys(n.o).filter(o=>o!==S.cur),tot=Object.values(n.o).reduce((a,b)=>a+(b||0),0);
+ const f=[['Quantity',(n.o[S.cur]??'Whole order')+(others.length?` of ${tot} in total`:'')],[n.kind==='item'?'Received':n.wait?'Started':'Done',date(n.at,1)],...Object.entries(n.f),...(n.note?[['Note',n.note]]:[])];
+ return`<div class="top"><div><small>${n.kind==='item'?'Order line':KIND[n.kind][0]}${n.wait?', not finished':''}</small><h3 tabindex="-1">${esc(n.title)}</h3></div><button class="x" data-act="close" aria-label="Close">×</button></div>
+ <div class="row">${n.wait?`<button class="main" data-act="done">Mark done</button>`:''}<button class="${n.wait?'':'main'}" data-act="add" data-id="${n.id}">Add next step</button></div>
+ <dl>${f.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
+ ${others.length?`<fieldset><legend>Done together with</legend>${others.map(o=>`<button data-act="go" data-o="${o}" data-id="${n.id}">#${o} ${esc(order(o).name)}, ${n.o[o]??'all'}</button>`).join('')}</fieldset>`:''}
+ ${ups.length?`<fieldset><legend>Follows</legend><div class="row">${ups.map(u=>`<button data-act="sel" data-id="${u.id}">${esc(u.title)}${u.o[S.cur]!=null?', '+u.o[S.cur]:''}</button>`).join('')}</div></fieldset>`:''}
+ ${n.kind==='item'?'':`<div class="row"><button data-act="edit">Edit</button><button data-act="del">Delete</button></div>`}`;
+}
+const remain=(p,kind)=>{const l=left(p).find(l=>l.kind===kind);return l?l.q:p.o[S.cur]};
+function formHtml(){
+ const e=form.edit&&get(form.edit),p=form.from&&get(form.from),kind=e?e.kind:form.kind;
+ const below=new Set();if(p)for(const n of inOrder())if(n.id!==p.id&&!p.from.includes(n.id))below.add(n);
+ const foreign=S.nodes.filter(n=>n.kind==='item'&&!(S.cur in n.o));
+ return`<div class="top"><div><small>${e?'Edit':'After '+esc(p.title)}</small><h3 tabindex="-1">${e?esc(e.title):'What happened?'}</h3></div><button class="x" data-act="close" aria-label="Close">×</button></div>
+ <form id="fm"><div class="kinds" role="radiogroup" aria-label="Kind of step">${Object.entries(KIND).map(([k,v])=>`<label class="${k}"><input type="radio" name="kind" value="${k}" ${k===kind?'checked':''}><span>${v[0]}</span></label>`).join('')}</div>
+ <label class="f">Name<input id="ft" name="title" required maxlength="60" value="${esc(e?e.title:KIND[kind][1])}"></label>
+ <label class="f">Quantity<input id="fq" name="qty" type="number" min="1" value="${e?e.o[S.cur]??'':remain(p,kind)??''}" placeholder="Empty means everything"></label>
+ <div class="kinds item" role="radiogroup" aria-label="State"><label><input type="radio" name="st" value="done" ${e?.wait?'':'checked'}><span>Done</span></label><label><input type="radio" name="st" value="wait" ${e?.wait?'checked':''}><span>Started or waiting</span></label></div>
+ <label class="f">Note<textarea id="fn" name="note" rows="2">${esc(e?.note)}</textarea></label>
+ ${e?'':`${below.size?`<details><summary>Also needs another blob</summary>${[...below].map(n=>`<div class="chk"><input type="checkbox" name="also" value="${n.id}" id="al${n.id}"><label for="al${n.id}">${esc(n.title)}</label><b>${n.o[S.cur]??''}</b></div>`).join('')}</details>`:''}
+ <details><summary>Combine with another order</summary>${foreign.map(n=>{const o=Object.keys(n.o)[0];return`<div class="chk"><input type="checkbox" name="with" value="${n.id}" id="wi${n.id}"><label for="wi${n.id}">#${o} ${esc(n.title)}</label><input type="number" min="1" name="q_${n.id}" value="${n.o[o]}" aria-label="Quantity for ${esc(n.title)}"></div>`}).join('')}</details>`}
+ <button class="main">${e?'Save':'Add blob'}</button></form>`;
+}
+function list(){
+ const q=$('#q').value.trim().toLowerCase(),os=ORDERS.filter(o=>(o.id+o.name).toLowerCase().includes(q));
+ $('#list').innerHTML=os.map(o=>`<button data-act="order" data-o="${o.id}" aria-current="${S.view!=='work'&&o.id===S.cur}"><b>${esc(o.name)}</b><small>#${o.id}, due ${date(o.due)}</small><small>${esc(summary(o.id)[0])}</small></button>`).join('')||'<small>No order matches.</small>';
+}
+function draw(focus){
+ list();const o=order(S.cur),wk=S.view==='work';$('#home').setAttribute('aria-current',wk);
+ $('#toast').innerHTML=toast?`<span>${esc(toast.text)}</span><span class="row"><button data-act="open" data-o="${toast.o}" data-id="${toast.id}">Show in graph</button><button data-act="undo">Undo</button></span>`:'';
+ if(wk){S.sel=null;form=null}
+ $('#head').innerHTML=wk?`<div><h2>Work to do</h2><small>All open orders, earliest due date first</small></div><div class="tools"><button data-act="undo" ${past.length?'':'disabled'}>Undo</button></div>`:`<div><h2>${esc(o.name)}</h2><small>#${o.id}, due ${date(o.due)}. ${esc(summary(o.id).join(' · '))}</small></div><div class="tools"><button data-act="view" data-v="graph" aria-pressed="${S.view==='graph'}">Graph</button><button data-act="view" data-v="log" aria-pressed="${S.view==='log'}">Log</button>${S.view==='graph'?`<button data-act="zoom" data-z="-1" aria-label="Zoom out">−</button><button data-act="fit">Fit</button><button data-act="zoom" data-z="1" aria-label="Zoom in">+</button>`:''}<button data-act="undo" ${past.length?'':'disabled'}>Undo</button></div>`;
+ $('#view').innerHTML=wk?work():S.view==='graph'?graph():log();
+ const n=S.sel&&get(S.sel);document.body.classList.toggle('open',!!(form||n));
+ $('#panel').innerHTML=form?formHtml():n?info(n):'';
+ if(focus)$('#panel h3')?.focus({preventScroll:true});
+}
+const reveal=()=>document.querySelector('.blob.sel')?.scrollIntoView({block:'nearest',inline:'center'});
+const ACT={
+ home:()=>{S.view='work';draw();$('#view').scrollTo(0,0)},
+ only:d=>{S.only=d.k;draw()},
+ open:d=>{S.view='graph';ACT.go(d)},
+ other:d=>{S.view='graph';S.cur=d.o;ACT.add(d)},
+ sim:d=>{save();const x=SIM[d.i],[o,id]=x.run(),n=get(id);toast={o,id,text:`${x.screen}: ${n.title} on #${o}`};draw()},
+ order:d=>{if(S.view==='work')S.view='graph';S.cur=d.o;S.sel=null;form=null;draw();$('#view').scrollTo(0,0)},
+ go:d=>{S.cur=d.o;S.sel=d.id;form=null;draw(1);reveal()},
+ sel:d=>{S.sel=d.id;form=null;draw(1);reveal()},
+ close:()=>{if(form)form=null;else S.sel=null;draw()},
+ view:d=>{S.view=d.v;draw()},
+ zoom:d=>{S.zoom=Math.min(1.4,Math.max(.4,S.zoom+d.z*.15));draw()},
+ fit:()=>{S.zoom=Math.min(1,Math.max(.4,($('#view').clientWidth-60)/layout().w));draw()},
+ undo:()=>{if(!past.length)return;S.nodes=JSON.parse(past.pop());form=null;if(!get(S.sel))S.sel=null;draw()},
+ done:()=>{save();const n=get(S.sel);n.wait=false;n.at=now();draw(1)},
+ add:d=>{const n=get(d.id),next={item:'print',material:'finish',print:'finish',finish:'pack',pack:'deliver',deliver:'invoice',invoice:'deliver',problem:'print'};S.sel=d.id;form={from:d.id,kind:d.kind||next[n.kind]};draw(1);reveal()},
+ edit:()=>{form={edit:S.sel};draw(1)},
+ del:()=>{save();const id=S.sel,ups=get(id).from;for(const n of S.nodes)if(n.from.includes(id))n.from=[...new Set(n.from.flatMap(f=>f===id?ups:[f]))];S.nodes=S.nodes.filter(n=>n.id!==id);S.sel=null;draw()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){toast=null;ACT[b.dataset.act](b.dataset)}});
+$('#view').addEventListener('submit',e=>{e.preventDefault();const t=T[e.target.dataset.t],d=new FormData(e.target),q=Object.fromEntries(t.ord.map(o=>[o,d.get(o)===''?t.o[o]:+d.get(o)]));if(t.ord.some(o=>q[o]!==0))finish(t,q)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(form||S.sel))ACT.close()});
+$('#q').addEventListener('input',list);
+$('#panel').addEventListener('change',e=>{
+ if(e.target.name!=='kind'||form.edit)return;
+ const k=e.target.value,t=$('#ft');if(Object.values(KIND).some(v=>v[1]===t.value))t.value=KIND[k][1];
+ $('#fq').value=k==='invoice'?'':remain(get(form.from),k)??'';
+});
+$('#panel').addEventListener('submit',e=>{
+ e.preventDefault();const d=new FormData(e.target),q=+d.get('qty')||null,v={kind:d.get('kind'),title:d.get('title').trim()||KIND[d.get('kind')][1],note:d.get('note').trim(),wait:d.get('st')==='wait'};
+ save();
+ if(form.edit){const n=get(form.edit);Object.assign(n,v);n.o[S.cur]=q}
+ else{const o={[S.cur]:q},from=[form.from,...d.getAll('also')];
+  for(const id of d.getAll('with')){const k=Object.keys(get(id).o)[0];o[k]=(o[k]||0)+(+d.get('q_'+id)||get(id).o[k]);from.push(id)}
+  const id='x'+S.n++;S.nodes.push({id,...v,o,from,at:now(),f:{'Created by':'Added in the graph'}});S.sel=id}
+ form=null;draw(1);reveal();
+});
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>S);
+const start=d=>{if(d?.nodes)S=d;draw()};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
